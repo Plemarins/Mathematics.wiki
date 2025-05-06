@@ -145,8 +145,9 @@ end subroutine
 
 ```
 
-'''
+### 5.2 C++実装
 
+```
 #include <iostream>
 #include <vector>
 #include <random>
@@ -229,5 +230,5 @@ int main() {
     std::cout << "Final population fitness: " << avg_fitness << std::endl;
     return 0;
 }
+```
 
-'''
