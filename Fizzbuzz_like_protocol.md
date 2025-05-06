@@ -145,6 +145,7 @@ end subroutine
 
 ```
 
+
 ### 5.2 C++実装
 
 ```
@@ -230,5 +231,4 @@ int main() {
     std::cout << "Final population fitness: " << avg_fitness << std::endl;
     return 0;
 }
-```
 
