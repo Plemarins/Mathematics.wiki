@@ -148,7 +148,7 @@ end subroutine
 
 ### 5.2 C++実装
 
-```
+```cpp
 #include <iostream>
 #include <vector>
 #include <random>
