@@ -143,5 +143,91 @@ subroutine selection(pop, fitness, N, L)
   pop = new_pop
 end subroutine
 
-```C++
+```
 
+'''
+
+#include <iostream>
+#include <vector>
+#include <random>
+#include <thread>
+#include <algorithm>
+#include <numeric>
+
+const int N = 1000; // 個体数
+const int L = 10;   // 遺伝子座数
+const int G = 100;  // 世代数
+const double P_CRISPR = 0.01; // CRISPR編集確率
+const double P_MUT = 0.001;   // 突然変異確率
+
+std::random_device rd;
+std::mt19937 gen(rd());
+std::uniform_real_distribution<> dis(0.0, 1.0);
+
+struct Agent {
+    std::vector<int> genotype;
+    double fitness;
+    Agent() : genotype(L), fitness(0.0) {
+        for (int& g : genotype) g = dis(gen) > 0.5 ? 1 : 0;
+    }
+};
+
+void compute_fitness(std::vector<Agent>& pop, int start, int end) {
+    for (int i = start; i < end; ++i) {
+        // CRISPR編集
+        for (int j = 0; j < L; ++j) {
+            if (dis(gen) < P_CRISPR) pop[i].genotype[j] = 1;
+        }
+        // 突然変異
+        for (int j = 0; j < L; ++j) {
+            if (dis(gen) < P_MUT) pop[i].genotype[j] = 1 - pop[i].genotype[j];
+        }
+        // 適応度計算
+        pop[i].fitness = 0.0;
+        for (int g : pop[i].genotype) {
+            if (g == 1) pop[i].fitness += 1.0; // Fizz
+        }
+        if (std::accumulate(pop[i].genotype.begin(), pop[i].genotype.end(), 0) > L/2) {
+            pop[i].fitness += 2.0; // Buzz
+        }
+        for (int j = 0; j < L-2; ++j) {
+            if (pop[i].genotype[j] == 1 && pop[i].genotype[j+1] == 1 && pop[i].genotype[j+2] == 1) {
+                pop[i].fitness += 3.0; // FizzBuzz
+            }
+        }
+        pop[i].fitness += pop[(i + 1) % N].fitness * 0.1; // 近隣相互作用
+    }
+}
+
+void evolve(std::vector<Agent>& pop) {
+    for (int gen = 0; gen < G; ++gen) {
+        std::vector<std::thread> threads;
+        int num_threads = std::thread::hardware_concurrency();
+        int chunk = N / num_threads;
+        for (int i = 0; i < num_threads; ++i) {
+            int start = i * chunk;
+            int end = (i == num_threads - 1) ? N : start + chunk;
+            threads.emplace_back(compute_fitness, std::ref(pop), start, end);
+        }
+        for (auto& t : threads) t.join();
+
+        std::vector<Agent> new_pop(N);
+        std::sort(pop.begin(), pop.end(), [](const Agent& a, const Agent& b) {
+            return a.fitness > b.fitness;
+        });
+        for (int i = 0; i < N/2; ++i) new_pop[i] = pop[i];
+        for (int i = N/2; i < N; ++i) new_pop[i] = pop[i % (N/2)];
+        pop = new_pop;
+    }
+}
+
+int main() {
+    std::vector<Agent> pop(N);
+    evolve(pop);
+    double avg_fitness = std::accumulate(pop.begin(), pop.end(), 0.0,
+        [](double sum, const Agent& a) { return sum + a.fitness; }) / N;
+    std::cout << "Final population fitness: " << avg_fitness << std::endl;
+    return 0;
+}
+
+'''
